@@ -12,4 +12,3 @@ Mobile-first, iOS-PWA-ready Indian IPO GMP tracker with a zero-dependency Netlif
    - `CACHE_TTL_MINUTES` = `120` *(optional; defaults to 120 minutes for IPOAlerts so 2 calls/refresh stays within the 25 requests/day Free tier)*
 
 4. Trigger a redeploy in Netlify. Your app will automatically fetch live Open & Upcoming IPOs from `https://api.ipoalerts.in/ipos` and keep your API key safely hidden on the server.
-# greypulse
