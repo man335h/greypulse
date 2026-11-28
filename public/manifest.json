@@ -1,0 +1,22 @@
+{
+  "name": "GreyPulse",
+  "short_name": "GreyPulse",
+  "description": "Live & Upcoming Indian IPO GMP and QIB Subscription Tracker",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F5F1",
+  "theme_color": "#18181B",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

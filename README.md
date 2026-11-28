@@ -1,14 +1,17 @@
-# GreyPulse — Deploy-Ready Netlify Package (IPOAlerts Ready)
+# GreyPulse — Deploy-Ready Netlify Package (GMP + QIB + iPhone Push Alerts)
 
-Mobile-first, iOS-PWA-ready Indian IPO GMP tracker with a zero-dependency Netlify serverless backend (`/api/gmp`).
+## 1. Upload & Deploy (1 Commit)
+Upload all files inside `greypulse-netlify/` to your `greypulse` GitHub repo (including `package.json`, `netlify.toml`, `public/`, and `netlify/functions/`). Netlify automatically installs `@netlify/blobs` and `web-push`, deploys `/api/gmp` and `/api/alerts`, and activates the scheduled background checker (`check-alerts.js`) every 30 min during Indian market hours (9:30 AM – 6:00 PM IST, Mon–Fri).
 
-## Connecting Your IPOAlerts API Key (3 Steps)
-1. In your **IPOAlerts Dashboard → API Keys**, create and copy your API key.
-2. Push this `greypulse-netlify` folder to a GitHub repo and connect it to **Netlify** (Git deploy is required so Netlify builds the `/api/gmp` serverless function).
-3. In **Netlify → Site configuration → Environment variables**, add:
-   - `GMP_PROVIDER` = `ipoalerts`
-   - `GMP_API_KEY` = `your_copied_api_key`
-   - `IPOALERTS_INCLUDE_GMP` = `true` *(only if you have the IPOAlerts Pro plan + GMP add-on; omit or set `false` on the Free plan)*
-   - `CACHE_TTL_MINUTES` = `120` *(optional; defaults to 120 minutes for IPOAlerts so 2 calls/refresh stays within the 25 requests/day Free tier)*
-
-4. Trigger a redeploy in Netlify. Your app will automatically fetch live Open & Upcoming IPOs from `https://api.ipoalerts.in/ipos` and keep your API key safely hidden on the server.
+## 2. Enable Native iPhone Web Push (2 Minutes)
+1. On your Mac Terminal, generate a free VAPID key pair once:
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+2. In **Netlify → Site configuration → Environment variables**, add:
+   - `VAPID_PUBLIC_KEY` = *(public key)*
+   - `VAPID_PRIVATE_KEY` = *(private key — check "Contains secret values")*
+   - `VAPID_SUBJECT` = `mailto:your-email@example.com`
+   - *(Optional zero-VAPID alternative: set `NTFY_TOPIC` = your private ntfy.sh topic name)*
+3. Trigger a redeploy in Netlify.
+4. On iPhone Safari, open `https://greypulse.netlify.app`, tap **Share → Add to Home Screen**, open GreyPulse from your Home Screen, tap the **Bell icon → Enable Push → Send Test**, and set per-IPO GMP or QIB alerts!

@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="GreyPulse" />
   <title>GreyPulse — Live &amp; Upcoming IPO GMPs</title>
+  <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -86,6 +87,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="openAlertsBtn" type="button" class="relative w-9 h-9 rounded-xl flex items-center justify-center bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-800 transition-colors shadow-2xs" title="IPO & QIB Alerts" aria-label="Open alerts">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="headerAlertBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
         <button id="openImportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-800 transition-colors shadow-2xs" title="Import or update GMP data">
           <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
           <span>Sync Data</span>
@@ -290,6 +295,44 @@
     </div>
   </div>
 
+  <!-- Alerts Center Modal -->
+  <div id="alertsModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-zinc-950/60 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="alertsModalTitle">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-zinc-200/80 dark:border-zinc-800 max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-5 pt-5 pb-3.5 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-100 dark:border-zinc-800">
+        <div>
+          <h2 id="alertsModalTitle" class="text-base font-bold text-zinc-900 dark:text-white">IPO &amp; QIB Alerts</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Background checks every 30 min (9:30 AM – 6 PM IST)</p>
+        </div>
+        <button id="closeAlertsModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center text-zinc-600 dark:text-zinc-300" aria-label="Close alerts">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-zinc-800 dark:text-zinc-100">iPhone Push Notifications</span>
+            <span id="pushStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300">Checking...</span>
+          </div>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Install GreyPulse via Safari → Share → Add to Home Screen, then enable push below to receive lock-screen alerts.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="enablePushBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors">
+              <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+              <span>Enable Push</span>
+            </button>
+            <button id="testPushBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Send Test</span>
+            </button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Your Active Rules</div>
+          <div id="alertsListContainer" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold shadow-lg opacity-0 translate-y-2 transition-all duration-200"></div>
 
@@ -373,7 +416,7 @@
         gmpPct: 3.03,
         gmpLow: 3,
         gmpHigh: 4,
-        sub: '0.8x',
+        sub: '0.8x', qib: null, nii: 0.59, rii: 1.00,
         sizeCr: 35.64,
         lot: 1200,
         open: '27-Nov',
@@ -395,7 +438,7 @@
         gmpPct: 1.83,
         gmpLow: 3.5,
         gmpHigh: 21,
-        sub: '1.49x',
+        sub: '1.49x', qib: 1.00, nii: 0.74, rii: 4.09,
         sizeCr: 360.76,
         lot: 78,
         open: '26-Nov',
@@ -483,7 +526,7 @@
         gmpPct: 0.70,
         gmpLow: 1,
         gmpHigh: 25,
-        sub: '1.69x',
+        sub: '1.69x', qib: 4.27, nii: 0.97, rii: 2.35,
         sizeCr: 93.66,
         lot: 1000,
         open: '25-Nov',
@@ -500,7 +543,8 @@
       ipos: 'greypulse_data_v1',
       watchlist: 'greypulse_saved_v1',
       theme: 'greypulse_theme_v1',
-      snapshotLabel: 'greypulse_label_v1'
+      snapshotLabel: 'greypulse_label_v1',
+      alerts: 'greypulse_alerts_v1'
     };
 
     const state = {
@@ -517,7 +561,10 @@
       calcLots: 1,
       darkMode: false,
       snapshotLabel: SNAPSHOT_LABEL,
-      topMoverId: null
+      topMoverId: null,
+      alertRules: [],
+      pushConfigured: false,
+      vapidPublicKey: ''
     };
 
     function storageGet(key, fallback) {
@@ -798,6 +845,8 @@
                     <span>·</span>
                     <span>${ipo.open === 'TBA' ? 'Dates TBA' : escapeHtml(ipo.open) + ' – ' + escapeHtml(ipo.close)}</span>
                     ${ipo.price !== null ? `<span class="hidden sm:inline">·</span><span class="hidden sm:inline">${fmtINR(ipo.price, 'auto')} → <strong class="text-zinc-800 dark:text-zinc-200">${estListing}</strong></span>` : ''}
+                    ${ipo.qib !== null && ipo.qib !== undefined ? `<span>·</span><span class="font-semibold text-indigo-600 dark:text-indigo-400">QIB ${ipo.qib}x</span>` : ''}
+                    ${getRuleForIpo(ipo) ? '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300">🔔 Alert</span>' : ''}
                   </div>
                 </div>
               </div>
@@ -955,6 +1004,7 @@
       const totalShares = hasCalc ? ipo.lot * lots : null;
       const totalInvest = hasCalc ? ipo.price * ipo.lot * lots : null;
       const estGain = (hasCalc && ipo.gmp !== null) ? ipo.gmp * ipo.lot * lots : null;
+      const existingRule = getRuleForIpo(ipo);
 
       document.getElementById('modalBody').innerHTML = `
         <!-- Price + GMP Visual Breakdown -->
@@ -1030,6 +1080,76 @@
           `}
         </div>
 
+        ${(ipo.sub || ipo.qib !== null && ipo.qib !== undefined) ? `
+          <!-- Live Subscription Breakdown -->
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Live Subscription Breakdown</div>
+            <div class="grid grid-cols-4 gap-2 text-center tabular-nums">
+              <div class="p-2.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/50">
+                <div class="text-[10px] text-zinc-400 uppercase font-medium">Total</div>
+                <div class="text-xs font-bold text-zinc-900 dark:text-white mt-0.5">${ipo.sub ? escapeHtml(ipo.sub) : '—'}</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/50">
+                <div class="text-[10px] text-indigo-600 dark:text-indigo-400 uppercase font-bold">QIB</div>
+                <div class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 mt-0.5">${ipo.qib !== null && ipo.qib !== undefined ? ipo.qib + 'x' : '—'}</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/50">
+                <div class="text-[10px] text-zinc-400 uppercase font-medium">NII</div>
+                <div class="text-xs font-bold text-zinc-900 dark:text-white mt-0.5">${ipo.nii !== null && ipo.nii !== undefined ? ipo.nii + 'x' : '—'}</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/50">
+                <div class="text-[10px] text-zinc-400 uppercase font-medium">Retail</div>
+                <div class="text-xs font-bold text-zinc-900 dark:text-white mt-0.5">${ipo.rii !== null && ipo.rii !== undefined ? ipo.rii + 'x' : '—'}</div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Per-IPO & QIB Alert Builder -->
+        <div class="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-900/50 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Set Alert for this IPO</h3>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Notify on GMP target, QIB multiple, or issue open</p>
+            </div>
+            ${existingRule ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white">Active</span>' : ''}
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="alertGmpRsInput" class="block text-[10px] font-semibold uppercase text-zinc-500 dark:text-zinc-400 mb-1">GMP ≥ (₹)</label>
+              <input id="alertGmpRsInput" type="number" step="0.5" placeholder="e.g. 25" value="${existingRule && existingRule.targetGmpRs !== null && existingRule.targetGmpRs !== '' ? escapeHtml(existingRule.targetGmpRs) : ''}" class="w-full px-2.5 py-1.5 text-xs rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+            <div>
+              <label for="alertGmpPctInput" class="block text-[10px] font-semibold uppercase text-zinc-500 dark:text-zinc-400 mb-1">GMP ≥ (%)</label>
+              <input id="alertGmpPctInput" type="number" step="1" placeholder="e.g. 20" value="${existingRule && existingRule.targetGmpPct !== null && existingRule.targetGmpPct !== '' ? escapeHtml(existingRule.targetGmpPct) : ''}" class="w-full px-2.5 py-1.5 text-xs rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+            <div>
+              <label for="alertQibInput" class="block text-[10px] font-semibold uppercase text-indigo-600 dark:text-indigo-400 mb-1">QIB ≥ (x)</label>
+              <input id="alertQibInput" type="number" step="0.5" placeholder="e.g. 2" value="${existingRule && existingRule.targetQib !== null && existingRule.targetQib !== '' ? escapeHtml(existingRule.targetQib) : ''}" class="w-full px-2.5 py-1.5 text-xs rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-indigo-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">Quick QIB:</span>
+              <button type="button" data-qib-preset="1" class="qib-preset-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-400">1x</button>
+              <button type="button" data-qib-preset="2" class="qib-preset-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-400">2x</button>
+              <button type="button" data-qib-preset="5" class="qib-preset-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-400">5x</button>
+              <button type="button" data-qib-preset="10" class="qib-preset-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-400">10x</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
+              <input id="alertOnOpenCheck" type="checkbox" class="rounded accent-indigo-600" ${existingRule && existingRule.notifyOnOpen ? 'checked' : ''} />
+              <span>Alert when Open</span>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            ${existingRule ? '<button id="removeIpoAlertBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">Remove</button>' : ''}
+            <button id="saveIpoAlertBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-colors">Save Alert</button>
+          </div>
+        </div>
+
         <!-- 4-Step Issue Schedule -->
         <div class="space-y-2">
           <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -1073,6 +1193,55 @@
             state.calcLots += 1;
             renderModalBody(ipo);
           }
+        });
+      }
+
+      document.querySelectorAll('.qib-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('alertQibInput');
+          if (inp) inp.value = btn.dataset.qibPreset;
+        });
+      });
+
+      const saveAlertBtn = document.getElementById('saveIpoAlertBtn');
+      if (saveAlertBtn) {
+        saveAlertBtn.addEventListener('click', async () => {
+          const gmpRsVal = document.getElementById('alertGmpRsInput').value.trim();
+          const gmpPctVal = document.getElementById('alertGmpPctInput').value.trim();
+          const qibVal = document.getElementById('alertQibInput').value.trim();
+          const notifyOnOpen = document.getElementById('alertOnOpenCheck').checked;
+          if (!gmpRsVal && !gmpPctVal && !qibVal && !notifyOnOpen) {
+            showToast('Enter at least one GMP, QIB, or Open condition');
+            return;
+          }
+          const key = ipo.name.toLowerCase().trim();
+          state.alertRules = state.alertRules.filter((r) => (r.ipoName || '').toLowerCase().trim() !== key);
+          state.alertRules.push({
+            ipoId: ipo.id,
+            ipoName: ipo.name,
+            targetGmpRs: gmpRsVal === '' ? null : Number(gmpRsVal),
+            targetGmpPct: gmpPctVal === '' ? null : Number(gmpPctVal),
+            targetQib: qibVal === '' ? null : Number(qibVal),
+            notifyOnOpen,
+            enabled: true,
+            triggered: false
+          });
+          await syncRulesToServer();
+          renderModalBody(ipo);
+          renderList();
+          showToast('Alert saved for ' + ipo.name);
+        });
+      }
+
+      const removeAlertBtn = document.getElementById('removeIpoAlertBtn');
+      if (removeAlertBtn) {
+        removeAlertBtn.addEventListener('click', async () => {
+          const key = ipo.name.toLowerCase().trim();
+          state.alertRules = state.alertRules.filter((r) => (r.ipoName || '').toLowerCase().trim() !== key);
+          await syncRulesToServer();
+          renderModalBody(ipo);
+          renderList();
+          showToast('Alert removed');
         });
       }
     }
@@ -1316,11 +1485,185 @@
       }, { passive: true });
     }
 
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    }
+
+    function getRuleForIpo(ipo) {
+      const key = (ipo.name || '').toLowerCase().trim();
+      return state.alertRules.find((r) => (r.ipoName || '').toLowerCase().trim() === key) || null;
+    }
+
+    function updateHeaderAlertBadge() {
+      const badge = document.getElementById('headerAlertBadge');
+      if (!badge) return;
+      const count = state.alertRules.filter((r) => r.enabled).length;
+      badge.textContent = count;
+      badge.classList.toggle('hidden', count === 0);
+    }
+
+    async function syncRulesToServer() {
+      storageSet(STORAGE_KEYS.alerts, state.alertRules);
+      updateHeaderAlertBadge();
+      try {
+        await fetch('/api/alerts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'save_rules', rules: state.alertRules })
+        });
+      } catch (e) {
+        // Offline / preview mode — rules remain saved locally
+      }
+    }
+
+    async function loadServerAlerts() {
+      try {
+        const res = await fetch('/api/alerts');
+        if (!res.ok) return;
+        const data = await res.json();
+        state.pushConfigured = Boolean(data.pushConfigured);
+        state.vapidPublicKey = data.vapidPublicKey || '';
+        if (Array.isArray(data.rules) && data.rules.length > 0) {
+          state.alertRules = data.rules;
+          storageSet(STORAGE_KEYS.alerts, state.alertRules);
+          updateHeaderAlertBadge();
+          renderList();
+        }
+      } catch (e) {}
+    }
+
+    function renderAlertsModal() {
+      const badge = document.getElementById('pushStatusBadge');
+      const container = document.getElementById('alertsListContainer');
+      if (badge) {
+        if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+          badge.textContent = 'Install PWA on iPhone';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+        } else if (Notification.permission === 'granted') {
+          badge.textContent = 'Enabled';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+        } else if (Notification.permission === 'denied') {
+          badge.textContent = 'Blocked in iOS Settings';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+        } else {
+          badge.textContent = 'Not Enabled';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300';
+        }
+      }
+
+      if (!container) return;
+      if (state.alertRules.length === 0) {
+        container.innerHTML = '<div class="p-4 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-500 dark:text-zinc-400">No alerts set yet. Tap any IPO to set a GMP or QIB subscription alert.</div>';
+        return;
+      }
+
+      container.innerHTML = state.alertRules.map((rule, idx) => {
+        const conds = [];
+        if (rule.targetGmpRs !== null && rule.targetGmpRs !== '') conds.push('GMP ≥ ₹' + rule.targetGmpRs);
+        if (rule.targetGmpPct !== null && rule.targetGmpPct !== '') conds.push('GMP ≥ +' + rule.targetGmpPct + '%');
+        if (rule.targetQib !== null && rule.targetQib !== '') conds.push('QIB ≥ ' + rule.targetQib + 'x');
+        if (rule.notifyOnOpen) conds.push('On Open');
+
+        return `
+          <div class="p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-zinc-900 dark:text-white truncate">${escapeHtml(rule.ipoName)}</span>
+                ${rule.triggered ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Triggered</span>' : ''}
+              </div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${escapeHtml(conds.join(' · ') || 'Active')}</div>
+            </div>
+            <button type="button" data-del-rule="${idx}" class="del-rule-btn p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" aria-label="Remove alert">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openAlertsModal() {
+      renderAlertsModal();
+      document.getElementById('alertsModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      lucide.createIcons();
+    }
+
+    function closeAlertsModal() {
+      document.getElementById('alertsModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    async function enableWebPush() {
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        showToast('Add GreyPulse to iPhone Home Screen via Safari first');
+        return;
+      }
+      if (!state.vapidPublicKey) {
+        await loadServerAlerts();
+      }
+      if (!state.vapidPublicKey) {
+        showToast('Add VAPID keys in Netlify env vars to enable push');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      renderAlertsModal();
+      if (perm !== 'granted') {
+        showToast('Notification permission not granted');
+        return;
+      }
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(state.vapidPublicKey)
+        });
+        const res = await fetch('/api/alerts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'subscribe', subscription: sub })
+        });
+        if (res.ok) {
+          showToast('iPhone Push Notifications enabled!');
+          renderAlertsModal();
+        } else {
+          showToast('Failed to register push subscription');
+        }
+      } catch (err) {
+        showToast('Push setup failed: ' + (err.message || 'Check HTTPS'));
+      }
+    }
+
+    async function sendTestPush() {
+      try {
+        const res = await fetch('/api/alerts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'test' })
+        });
+        const data = await res.json();
+        if (data.ok) showToast('Test notification sent!');
+        else showToast(data.error || 'Enable Push first');
+      } catch (e) {
+        showToast('Test push works once deployed on Netlify');
+      }
+    }
+
     function init() {
       const savedIpos = storageGet(STORAGE_KEYS.ipos, null);
       state.ipos = Array.isArray(savedIpos) && savedIpos.length > 0 ? savedIpos : DEFAULT_IPOS.map((i) => ({ ...i }));
       state.snapshotLabel = storageGet(STORAGE_KEYS.snapshotLabel, SNAPSHOT_LABEL);
 
+      const savedAlerts = storageGet(STORAGE_KEYS.alerts, []);
+      state.alertRules = Array.isArray(savedAlerts) ? savedAlerts : [];
+      updateHeaderAlertBadge();
       const savedWatch = storageGet(STORAGE_KEYS.watchlist, []);
       state.watchlist = new Set(Array.isArray(savedWatch) ? savedWatch : []);
 
@@ -1429,6 +1772,23 @@
         if (e.target.id === 'detailModal') closeDetailModal();
       });
 
+      document.getElementById('openAlertsBtn').addEventListener('click', openAlertsModal);
+      document.getElementById('closeAlertsModalBtn').addEventListener('click', closeAlertsModal);
+      document.getElementById('alertsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'alertsModal') closeAlertsModal();
+      });
+      document.getElementById('enablePushBtn').addEventListener('click', enableWebPush);
+      document.getElementById('testPushBtn').addEventListener('click', sendTestPush);
+      document.getElementById('alertsListContainer').addEventListener('click', async (e) => {
+        const del = e.target.closest('.del-rule-btn');
+        if (!del) return;
+        const idx = Number(del.dataset.delRule);
+        state.alertRules.splice(idx, 1);
+        await syncRulesToServer();
+        renderAlertsModal();
+        renderList();
+        showToast('Alert removed');
+      });
       document.getElementById('openImportBtn').addEventListener('click', openImportModal);
       document.getElementById('closeImportModalBtn').addEventListener('click', closeImportModal);
       document.getElementById('cancelImportBtn').addEventListener('click', closeImportModal);
@@ -1472,12 +1832,14 @@
         if (e.key === 'Escape') {
           closeDetailModal();
           closeImportModal();
+          closeAlertsModal();
         }
       });
 
       renderAll();
       initPullToRefresh();
       fetchLiveApi(true);
+      loadServerAlerts();
     }
 
     window.addEventListener('DOMContentLoaded', init);

@@ -9,3 +9,8 @@
   from = "/api/gmp"
   to = "/.netlify/functions/gmp"
   status = 200
+
+[[redirects]]
+  from = "/api/alerts"
+  to = "/.netlify/functions/alerts"
+  status = 200
