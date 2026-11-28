@@ -1,14 +1,18 @@
 // GreyPulse Netlify Serverless Function (/api/gmp)
-// Supports IPOAlerts (Free & Pro plans), custom JSON APIs, and Google Sheets CSV.
+// Supports:
+//   - GMP_PROVIDER = "investorgain" (parses InvestorGain live GMP report table for personal tracking)
+//   - GMP_PROVIDER = "ipoalerts"    (IPOAlerts API — Free & Pro plans)
+//   - GMP_PROVIDER = "custom_json"  (any JSON API endpoint via GMP_FEED_URL)
+//   - GMP_PROVIDER = "sheet_csv"    (published Google Sheet CSV via GMP_FEED_URL)
 //
 // Environment variables (Netlify -> Site configuration -> Environment variables):
-//   GMP_PROVIDER          = "ipoalerts" | "custom_json" | "sheet_csv"
-//   GMP_API_KEY           = your IPOAlerts x-api-key (or custom API key)
-//   IPOALERTS_INCLUDE_GMP = "true" (only for Pro plan + GMP add-on; omit or "false" on Free)
-//   IPOALERTS_LIMIT       = optional per-page limit (default: auto-detect; Free plan max is 1)
-//   GMP_FEED_URL          = required only for "custom_json" or "sheet_csv"
+//   GMP_PROVIDER          = "investorgain" | "ipoalerts" | "custom_json" | "sheet_csv"
+//   GMP_API_KEY           = API key (only needed for ipoalerts / custom_json)
+//   IPOALERTS_INCLUDE_GMP = "true" (only for IPOAlerts Pro + GMP add-on)
+//   IPOALERTS_LIMIT       = optional per-page limit for ipoalerts
+//   GMP_FEED_URL          = optional custom URL (defaults to InvestorGain live report for investorgain)
 //   GMP_API_HEADER        = header name for custom_json (default: "x-api-key")
-//   CACHE_TTL_MINUTES     = cache duration in minutes (default: 360 for ipoalerts, 15 otherwise)
+//   CACHE_TTL_MINUTES     = cache duration in minutes (default: 30 for investorgain, 360 for ipoalerts)
 
 let memoryCache = { expiresAt: 0, payload: null };
 
@@ -43,6 +47,147 @@ function parseUpperPrice(priceRange) {
   return parts.length > 0 ? Math.max(...parts) : null;
 }
 
+function stripTags(html) {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&#8377;|&\#x20b9;/gi, '₹')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function shortDateToIso(shortDate) {
+  if (!shortDate || shortDate === 'TBA') return '2099-12-31';
+  const m = String(shortDate).match(/(\d{1,2})[- ](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i);
+  if (!m) return '2099-12-31';
+  const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+  const year = new Date().getFullYear();
+  return `${year}-${months[m[2].toLowerCase()]}-${String(m[1]).padStart(2, '0')}`;
+}
+
+function parseInvestorGainHtml(html) {
+  const rows = [];
+  const trMatches = html.match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
+
+  trMatches.forEach((tr, idx) => {
+    const tdMatches = tr.match(/<td\b[\s\S]*?<\/td>/gi);
+    if (!tdMatches || tdMatches.length < 10) return;
+    const cols = tdMatches.map(stripTags);
+    const rawName = cols[0] || '';
+    if (!rawName || /^Name$/i.test(rawName)) return;
+
+    // Skip already listed IPOs (marked L@...)
+    if (/\bL@|L@\d/i.test(rawName)) return;
+
+    // Determine status from InvestorGain badges (O, CT, U, C)
+    let status = 'Upcoming';
+    if (/(?:IPO|SME)\s*(?:CT|O)\b|\bOpen\b|\bClosing Today\b/i.test(rawName)) {
+      status = 'Open';
+    } else if (/(?:IPO|SME)\s*C\b|\bClosed\b/i.test(rawName)) {
+      status = 'Closed';
+    } else if (/(?:IPO|SME)\s*U\b|\bUpcoming\b/i.test(rawName)) {
+      status = 'Upcoming';
+    }
+
+    // Board & exchange
+    let board = 'Mainboard';
+    let exchange = 'Mainboard';
+    if (/NSE\s*SME/i.test(rawName)) {
+      board = 'SME';
+      exchange = 'NSE SME';
+    } else if (/BSE\s*SME/i.test(rawName)) {
+      board = 'SME';
+      exchange = 'BSE SME';
+    } else if (/\bSME\b/i.test(rawName)) {
+      board = 'SME';
+      exchange = 'SME';
+    }
+
+    const cleanName = rawName
+      .replace(/\s*(?:NSE\s*SME|BSE\s*SME|IPO)\s*(?:CT|U|O|C)?\s*$/i, '')
+      .replace(/\s+(?:CT|U|O|C)$/, '')
+      .trim();
+
+    // Parse GMP column e.g. "₹20 (30.77%) 20 ↓ / 24 ↑" or "₹-- (0.00%) 0 ↓ / 0 ↑"
+    const gmpCol = cols[1] || '';
+    const gmpMatch = gmpCol.match(/₹\s*(-?\d+(?:\.\d+)?)/);
+    const pctMatch = gmpCol.match(/\((-?\d+(?:\.\d+)?)%\)/);
+    const rangeMatch = gmpCol.match(/(-?\d+(?:\.\d+)?)\s*↓\s*\/\s*(-?\d+(?:\.\d+)?)\s*↑/);
+
+    const gmp = gmpMatch ? Number(gmpMatch[1]) : null;
+    const gmpPct = pctMatch ? Number(pctMatch[1]) : null;
+    const gmpLow = rangeMatch ? Number(rangeMatch[1]) : (gmp ?? 0);
+    const gmpHigh = rangeMatch ? Number(rangeMatch[2]) : (gmp ?? 0);
+
+    // Sub (col 3), Price (col 4), Size (col 5), Lot (col 6), Open (col 7), Close (col 8), BoA (col 9), Listing (col 10), Updated (col 11), Anchor (col 12)
+    const subRaw = (cols[3] || '').trim();
+    const sub = subRaw && subRaw !== '-' && /x/i.test(subRaw) ? subRaw : null;
+    const price = numOrNull(cols[4]);
+    const sizeCr = numOrNull(cols[5]);
+    const lot = numOrNull(cols[6]);
+
+    const extractDate = (val) => {
+      const m = String(val || '').match(/\d{1,2}-[A-Za-z]{3}/);
+      return m ? m[0] : 'TBA';
+    };
+
+    const open = extractDate(cols[7]);
+    const close = extractDate(cols[8]);
+    const boa = extractDate(cols[9]);
+    const listing = extractDate(cols[10]);
+    const updated = (cols[11] || '').trim() || 'Live';
+    const anchor = /✅|yes|true/i.test(cols[12] || '');
+
+    rows.push({
+      id: cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + idx,
+      name: cleanName || rawName,
+      board,
+      exchange,
+      status,
+      price,
+      gmp,
+      gmpPct: gmpPct !== null ? gmpPct : (price && gmp !== null ? Number(((gmp / price) * 100).toFixed(2)) : null),
+      gmpLow,
+      gmpHigh,
+      sub,
+      sizeCr,
+      lot,
+      open,
+      close,
+      boa,
+      listing,
+      updated,
+      anchor,
+      openSort: shortDateToIso(open)
+    });
+  });
+
+  return rows;
+}
+
+async function fetchInvestorGain(customUrl) {
+  const url = customUrl || 'https://www.investorgain.com/report/ipo-gmp-live/331/';
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+    }
+  });
+  if (!res.ok) throw new Error('InvestorGain HTTP ' + res.status);
+  const html = await res.text();
+  const parsed = parseInvestorGainHtml(html);
+  if (parsed.length === 0) {
+    throw new Error('InvestorGain returned 0 parsed rows (table may be JS-rendered)');
+  }
+  return parsed;
+}
+
+// --- Existing IPOAlerts Code (kept intact) ---
 function mapIpoAlertsRecord(item, idx) {
   const type = String(item.type || 'EQ').toUpperCase();
   const board = type === 'SME' ? 'SME' : 'Mainboard';
@@ -97,6 +242,58 @@ function mapIpoAlertsRecord(item, idx) {
   };
 }
 
+async function fetchIpoAlertsStatus(status, apiKey, includeGmp, perPageLimit, maxPages) {
+  const gmpParam = includeGmp ? '&includeGmp=true' : '';
+  const headers = { 'x-api-key': apiKey, Accept: 'application/json' };
+  const collected = [];
+  let page = 1;
+  let totalPages = 1;
+
+  while (page <= totalPages && page <= maxPages) {
+    const url = `https://api.ipoalerts.in/ipos?status=${status}&limit=${perPageLimit}&page=${page}${gmpParam}`;
+    const res = await fetch(url, { headers });
+
+    if (res.status === 400 && perPageLimit > 1 && page === 1) {
+      return fetchIpoAlertsStatus(status, apiKey, includeGmp, 1, maxPages);
+    }
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`IPOAlerts ${status} HTTP ${res.status}${errText ? ': ' + errText.slice(0, 120) : ''}`);
+    }
+
+    const json = await res.json();
+    if (Array.isArray(json.ipos)) collected.push(...json.ipos);
+    totalPages = (json.meta && Number(json.meta.totalPages)) || 1;
+    page += 1;
+  }
+
+  return collected;
+}
+
+async function fetchIpoAlerts(apiKey, includeGmp, configuredLimit) {
+  const startLimit = configuredLimit || 1;
+  const openItems = await fetchIpoAlertsStatus('open', apiKey, includeGmp, startLimit, 4);
+  let upcomingItems = [];
+  try {
+    upcomingItems = await fetchIpoAlertsStatus('upcoming', apiKey, includeGmp, startLimit, 4);
+  } catch (e) {
+    // Expected on Free plan where status=upcoming returns HTTP 400
+  }
+  const combined = [...openItems, ...upcomingItems];
+
+  const seen = new Set();
+  const unique = combined.filter((item) => {
+    const key = item.id || item.slug || item.name;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  return unique.map(mapIpoAlertsRecord);
+}
+
+// --- Generic JSON & Google Sheet CSV Helpers (kept intact) ---
 function normalizeGenericRecord(item, idx) {
   const name = String(item.name || item.companyName || item.ipoName || 'Unnamed IPO').trim();
   const exchange = String(item.exchange || item.category || item.board || 'Mainboard').trim();
@@ -149,64 +346,9 @@ function parseCsv(text) {
   });
 }
 
-// Fetch paginated IPOAlerts status (auto-compatible with Free plan max limit=1 and Pro plan limit=10)
-async function fetchIpoAlertsStatus(status, apiKey, includeGmp, perPageLimit, maxPages) {
-  const gmpParam = includeGmp ? '&includeGmp=true' : '';
-  const headers = { 'x-api-key': apiKey, Accept: 'application/json' };
-  const collected = [];
-  let page = 1;
-  let totalPages = 1;
-
-  while (page <= totalPages && page <= maxPages) {
-    const url = `https://api.ipoalerts.in/ipos?status=${status}&limit=${perPageLimit}&page=${page}${gmpParam}`;
-    const res = await fetch(url, { headers });
-
-    if (res.status === 400 && perPageLimit > 1 && page === 1) {
-      // Free tier enforces max limit=1 — automatically retry with limit=1
-      return fetchIpoAlertsStatus(status, apiKey, includeGmp, 1, maxPages);
-    }
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`IPOAlerts ${status} HTTP ${res.status}${errText ? ': ' + errText.slice(0, 120) : ''}`);
-    }
-
-    const json = await res.json();
-    if (Array.isArray(json.ipos)) collected.push(...json.ipos);
-    totalPages = (json.meta && Number(json.meta.totalPages)) || 1;
-    page += 1;
-  }
-
-  return collected;
-}
-
-async function fetchIpoAlerts(apiKey, includeGmp, configuredLimit) {
-  // Free tier allows status=open with limit=1 (status=upcoming & includeGmp require Pro).
-  // Fetch open first; try upcoming gracefully so Free plans still return live open IPOs.
-  const startLimit = configuredLimit || 1;
-  const openItems = await fetchIpoAlertsStatus('open', apiKey, includeGmp, startLimit, 4);
-  let upcomingItems = [];
-  try {
-    upcomingItems = await fetchIpoAlertsStatus('upcoming', apiKey, includeGmp, startLimit, 4);
-  } catch (e) {
-    // Expected on Free plan where status=upcoming returns HTTP 400
-  }
-  const combined = [...openItems, ...upcomingItems];
-
-  const seen = new Set();
-  const unique = combined.filter((item) => {
-    const key = item.id || item.slug || item.name;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-
-  return unique.map(mapIpoAlertsRecord);
-}
-
 exports.handler = async function () {
-  const provider = (process.env.GMP_PROVIDER || '').toLowerCase();
-  const defaultTtlMin = provider === 'ipoalerts' ? 360 : 15; // 6-hour cache protects 25 req/day Free tier
+  const provider = (process.env.GMP_PROVIDER || 'investorgain').toLowerCase();
+  const defaultTtlMin = provider === 'ipoalerts' ? 360 : 30;
   const ttlMinutes = Math.max(5, Number(process.env.CACHE_TTL_MINUTES) || defaultTtlMin);
   const ttlSeconds = ttlMinutes * 60;
   const now = Date.now();
@@ -232,7 +374,11 @@ exports.handler = async function () {
     let items = FALLBACK_SNAPSHOT;
     let sourceLabel = 'Snapshot · 28 Nov 2026';
 
-    if (provider === 'ipoalerts' && apiKey) {
+    if (provider === 'investorgain') {
+      items = await fetchInvestorGain(feedUrl);
+      const timeStr = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      sourceLabel = 'Live · ' + timeStr;
+    } else if (provider === 'ipoalerts' && apiKey) {
       items = await fetchIpoAlerts(apiKey, includeGmp, configuredLimit);
       const timeStr = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
       sourceLabel = 'Live · ' + timeStr;
