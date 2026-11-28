@@ -181,10 +181,16 @@ async function fetchIpoAlertsStatus(status, apiKey, includeGmp, perPageLimit, ma
 }
 
 async function fetchIpoAlerts(apiKey, includeGmp, configuredLimit) {
-  // On Free tier (max 6 req/min, 25 req/day, limit=1), cap total requests per refresh to stay safe
-  const startLimit = configuredLimit || 10;
-  const openItems = await fetchIpoAlertsStatus('open', apiKey, includeGmp, startLimit, 2);
-  const upcomingItems = await fetchIpoAlertsStatus('upcoming', apiKey, includeGmp, startLimit, 3);
+  // Free tier allows status=open with limit=1 (status=upcoming & includeGmp require Pro).
+  // Fetch open first; try upcoming gracefully so Free plans still return live open IPOs.
+  const startLimit = configuredLimit || 1;
+  const openItems = await fetchIpoAlertsStatus('open', apiKey, includeGmp, startLimit, 4);
+  let upcomingItems = [];
+  try {
+    upcomingItems = await fetchIpoAlertsStatus('upcoming', apiKey, includeGmp, startLimit, 4);
+  } catch (e) {
+    // Expected on Free plan where status=upcoming returns HTTP 400
+  }
   const combined = [...openItems, ...upcomingItems];
 
   const seen = new Set();
