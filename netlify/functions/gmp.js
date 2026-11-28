@@ -386,14 +386,17 @@ function parseCsv(text) {
   });
 }
 
-exports.handler = async function () {
+exports.handler = async function (event) {
   const provider = (process.env.GMP_PROVIDER || 'investorgain').toLowerCase();
   const defaultTtlMin = provider === 'ipoalerts' ? 360 : 30;
   const ttlMinutes = Math.max(5, Number(process.env.CACHE_TTL_MINUTES) || defaultTtlMin);
   const ttlSeconds = ttlMinutes * 60;
   const now = Date.now();
+  const forceRefresh = event && event.queryStringParameters && event.queryStringParameters.refresh === '1';
+  const lastFetched = memoryCache.fetchedAt || 0;
+  const allowBypass = forceRefresh && (now - lastFetched > 30 * 1000);
 
-  if (memoryCache.payload && memoryCache.expiresAt > now) {
+  if (!allowBypass && memoryCache.payload && memoryCache.expiresAt > now) {
     return {
       statusCode: 200,
       headers: {
@@ -440,7 +443,7 @@ exports.handler = async function () {
     }
 
     const payload = { sourceLabel, updatedAt: new Date().toISOString(), items };
-    memoryCache = { expiresAt: now + ttlMinutes * 60 * 1000, payload };
+    memoryCache = { expiresAt: now + ttlMinutes * 60 * 1000, fetchedAt: now, payload };
 
     return {
       statusCode: 200,
