@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="GreyPulse" />
+  <title>GreyPulse — Live &amp; Upcoming IPO GMPs</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .sticky-header {
+      padding-top: max(env(safe-area-inset-top, 0px), 14px);
+    }
+
+    @media (display-mode: standalone) {
+      .sticky-header {
+        padding-top: max(env(safe-area-inset-top, 48px), 48px);
+      }
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.82); }
+    }
+    .live-pulse {
+      animation: pulseRing 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#F6F5F1] text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen transition-colors duration-200">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 sticky-header pb-3 px-4 sm:px-6 bg-[#F6F5F1]/90 dark:bg-zinc-950/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/90">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Original GreyPulse SVG Mark -->
+        <div class="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/25">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 13h3.5l2.5-6 4 11 2.5-5H21" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight truncate">GreyPulse</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">INR</span>
+          </div>
+          <p id="snapshotLabel" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">Updated 28 Nov 2026 · 4:02 PM</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="openImportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-800 transition-colors shadow-2xs" title="Import or update GMP data">
+          <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+          <span>Sync Data</span>
+        </button>
+        <button id="themeToggleBtn" type="button" class="w-9 h-9 rounded-xl flex items-center justify-center bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-800 transition-colors shadow-2xs" aria-label="Toggle dark mode">
+          <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-20 space-y-4">
+
+    <!-- Original Dark Pulse Hero Ribbon -->
+    <section class="rounded-3xl bg-zinc-900 dark:bg-zinc-900 text-white p-4 sm:p-5 shadow-md border border-zinc-800/80 overflow-hidden relative">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 live-pulse"></span>
+            <span>Grey Market Pulse</span>
+          </div>
+          <div class="flex items-baseline gap-2.5 flex-wrap">
+            <span id="heroActiveHeadline" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">8 Active Issues</span>
+            <span id="heroActiveVolume" class="text-xs sm:text-sm text-zinc-400 tabular-nums">₹1,576.72 Cr pipeline</span>
+          </div>
+        </div>
+
+        <!-- Quick Interactive Pulse Chips -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-kpi-status="Open" class="kpi-chip inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700/70 transition-all text-left">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 live-pulse"></span>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-medium leading-none">Live Now</div>
+              <div id="kpiOpenCount" class="text-sm font-bold text-white tabular-nums mt-0.5">2 issues</div>
+            </div>
+          </button>
+
+          <button type="button" data-kpi-status="Upcoming" class="kpi-chip inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700/70 transition-all text-left">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-medium leading-none">Upcoming</div>
+              <div id="kpiUpcomingCount" class="text-sm font-bold text-white tabular-nums mt-0.5">6 issues</div>
+            </div>
+          </button>
+
+          <button id="topMoverChip" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all text-left">
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <div class="min-w-0">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300/90 font-medium leading-none">Top Gain</div>
+              <div id="kpiTopMover" class="text-sm font-bold text-emerald-300 tabular-nums mt-0.5 truncate max-w-[140px]">+30.77% · Monomark</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Bar -->
+    <section class="space-y-3">
+      <!-- Status Tabs + View Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div id="statusTabs" class="inline-flex p-1 rounded-2xl bg-zinc-200/75 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 overflow-x-auto no-scrollbar max-w-full" role="tablist">
+          <button type="button" data-status="active" class="status-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all">Live &amp; Upcoming</button>
+          <button type="button" data-status="Open" class="status-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all">Live Now</button>
+          <button type="button" data-status="Upcoming" class="status-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all">Upcoming</button>
+          <button type="button" data-status="Closed" class="status-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all">Closed</button>
+        </div>
+
+        <div class="hidden sm:inline-flex p-1 rounded-2xl bg-zinc-200/75 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shrink-0">
+          <button id="viewListBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition-all" aria-label="List view">
+            <i data-lucide="list" class="w-3.5 h-3.5"></i>
+            <span>List</span>
+          </button>
+          <button id="viewGridBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition-all" aria-label="Grid view">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Cards</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search + Sort -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Filter by company or segment..." class="w-full pl-10 pr-9 py-2.5 text-sm rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/35 focus:border-indigo-500 transition-all" />
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200" aria-label="Clear search">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <select id="sortSelect" aria-label="Sort issues" class="px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/35">
+          <option value="gmpPctDesc">Sort: Highest Gain %</option>
+          <option value="gmpRsDesc">Sort: Highest GMP ₹</option>
+          <option value="openAsc">Sort: Opening Soon</option>
+          <option value="sizeDesc">Sort: Issue Size</option>
+        </select>
+      </div>
+
+      <!-- Compact Filter Chips -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-board="All" class="board-pill px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all">All Segments</button>
+        <button type="button" data-board="Mainboard" class="board-pill px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all">Mainboard</button>
+        <button type="button" data-board="SME" class="board-pill px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all">SME</button>
+
+        <span class="w-px h-4 bg-zinc-300 dark:bg-zinc-700 shrink-0"></span>
+
+        <button id="activeGmpToggle" type="button" class="px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-all">
+          <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+          <span>Positive GMP</span>
+        </button>
+
+        <button id="watchlistToggle" type="button" class="px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-all">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+          <span>Saved (<span id="watchlistCount">0</span>)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Results Meta -->
+    <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 px-1">
+      <span id="resultsCountText">Showing 8 issues</span>
+      <span>Tap an issue for lot calculator &amp; timeline</span>
+    </div>
+
+    <!-- Main Issue List / Grid -->
+    <section id="ipoListContainer" aria-live="polite"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden py-12 px-4 text-center rounded-3xl bg-white dark:bg-zinc-900 border border-dashed border-zinc-300 dark:border-zinc-700">
+      <div class="w-11 h-11 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mx-auto text-zinc-400">
+        <i data-lucide="inbox" class="w-5 h-5"></i>
+      </div>
+      <h2 class="mt-3 text-sm font-semibold text-zinc-800 dark:text-zinc-200">No matching issues</h2>
+      <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Adjust your filters or search keyword.</p>
+      <button id="resetFiltersBtn" type="button" class="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+        Reset Filters
+      </button>
+    </div>
+
+    <!-- Minimal Legal Note -->
+    <footer class="pt-4 border-t border-zinc-200/80 dark:border-zinc-800/80 text-[11px] text-zinc-500 dark:text-zinc-400 text-center sm:text-left">
+      Grey Market Premium (GMP) reflects unofficial pre-listing estimates for informational tracking only and is not investment advice.
+    </footer>
+  </main>
+
+  <!-- Issue Detail & Lot Calculator Sheet -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-zinc-950/60 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-zinc-200/80 dark:border-zinc-800 max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 pt-5 pb-3.5 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-100 dark:border-zinc-800">
+        <div class="min-w-0">
+          <div id="modalBadges" class="flex flex-wrap items-center gap-1.5 mb-1.5"></div>
+          <h2 id="modalTitle" class="text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white leading-snug">IPO Name</h2>
+          <p id="modalUpdated" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
+        </div>
+        <button id="closeDetailModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center text-zinc-600 dark:text-zinc-300 shrink-0" aria-label="Close details">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- Sync / Import Data Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-zinc-950/60 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-zinc-200/80 dark:border-zinc-800 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-5 pt-5 pb-3.5 border-b border-zinc-100 dark:border-zinc-800">
+        <div>
+          <h2 id="importModalTitle" class="text-base font-bold text-zinc-900 dark:text-white">Sync GMP Feed</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Import fresh JSON/CSV rows or restore defaults</p>
+        </div>
+        <button id="closeImportModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center text-zinc-600 dark:text-zinc-300" aria-label="Close sync modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/70 text-xs text-zinc-600 dark:text-zinc-300 space-y-2">
+          <p>Paste a JSON array or CSV lines (<code class="text-[11px]">name,exchange,status,price,gmp,lot,open,close,sizeCr</code>) to refresh your local list.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy Current JSON</span>
+            </button>
+            <button id="resetSnapshotBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-zinc-800">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Restore 28 Nov Data</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="importTextarea" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">JSON or CSV Payload</label>
+          <textarea id="importTextarea" rows="6" placeholder="Acme Tech,Mainboard,Upcoming,250,45,60,5-Dec,8-Dec,420.5" class="w-full p-3 text-xs font-mono rounded-2xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/35"></textarea>
+        </div>
+
+        <div id="importError" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button id="cancelImportBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700">Cancel</button>
+          <button id="applyImportBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">Apply Update</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold shadow-lg opacity-0 translate-y-2 transition-all duration-200"></div>
+
+  <script>
+    const SNAPSHOT_LABEL = 'Updated 28 Nov 2026 · 4:02 PM';
+    const DEFAULT_IPOS = [
+      {
+        id: 'monomark-engineering',
+        name: 'Monomark Engineering',
+        board: 'Mainboard',
+        exchange: 'Mainboard',
+        status: 'Upcoming',
+        price: 65,
+        gmp: 20,
+        gmpPct: 30.77,
+        gmpLow: 20,
+        gmpHigh: 24,
+        sub: null,
+        sizeCr: 175.50,
+        lot: 225,
+        open: '2-Dec',
+        close: '4-Dec',
+        boa: '7-Dec',
+        listing: '9-Dec',
+        updated: '28-Nov 16:02',
+        anchor: true,
+        openSort: '2026-12-02'
+      },
+      {
+        id: 'matangi-rubber',
+        name: 'Matangi Rubber',
+        board: 'Mainboard',
+        exchange: 'Mainboard',
+        status: 'Upcoming',
+        price: 172,
+        gmp: 30,
+        gmpPct: 17.44,
+        gmpLow: 21.5,
+        gmpHigh: 31,
+        sub: null,
+        sizeCr: 125.16,
+        lot: 87,
+        open: '1-Dec',
+        close: '3-Dec',
+        boa: '4-Dec',
+        listing: '8-Dec',
+        updated: '28-Nov 16:02',
+        anchor: true,
+        openSort: '2026-12-01'
+      },
+      {
+        id: 'aj-packaging',
+        name: 'A J Packaging',
+        board: 'SME',
+        exchange: 'NSE SME',
+        status: 'Upcoming',
+        price: 180,
+        gmp: 24,
+        gmpPct: 13.33,
+        gmpLow: 18,
+        gmpHigh: 24,
+        sub: null,
+        sizeCr: 54.00,
+        lot: 800,
+        open: '1-Dec',
+        close: '3-Dec',
+        boa: '4-Dec',
+        listing: '8-Dec',
+        updated: '28-Nov 16:02',
+        anchor: true,
+        openSort: '2026-12-01'
+      },
+      {
+        id: 'airpro-technology',
+        name: 'Airpro Technology',
+        board: 'SME',
+        exchange: 'NSE SME',
+        status: 'Open',
+        price: 99,
+        gmp: 3,
+        gmpPct: 3.03,
+        gmpLow: 3,
+        gmpHigh: 4,
+        sub: '0.8x',
+        sizeCr: 35.64,
+        lot: 1200,
+        open: '27-Nov',
+        close: '1-Dec',
+        boa: '2-Dec',
+        listing: '4-Dec',
+        updated: '28-Nov 16:02',
+        anchor: false,
+        openSort: '2026-11-27'
+      },
+      {
+        id: 'foodlink-fb',
+        name: 'Foodlink F&B Holdings',
+        board: 'Mainboard',
+        exchange: 'Mainboard',
+        status: 'Open',
+        price: 191,
+        gmp: 3.5,
+        gmpPct: 1.83,
+        gmpLow: 3.5,
+        gmpHigh: 21,
+        sub: '1.49x',
+        sizeCr: 360.76,
+        lot: 78,
+        open: '26-Nov',
+        close: '30-Nov',
+        boa: '1-Dec',
+        listing: '3-Dec',
+        updated: '28-Nov 16:02',
+        anchor: true,
+        openSort: '2026-11-26'
+      },
+      {
+        id: 'swara-baby-products',
+        name: 'Swara Baby Products',
+        board: 'Mainboard',
+        exchange: 'Mainboard',
+        status: 'Upcoming',
+        price: 111,
+        gmp: 1.5,
+        gmpPct: 1.35,
+        gmpLow: 1.5,
+        gmpHigh: 3,
+        sub: null,
+        sizeCr: 799.88,
+        lot: 135,
+        open: '2-Dec',
+        close: '4-Dec',
+        boa: '7-Dec',
+        listing: '9-Dec',
+        updated: '28-Nov 16:02',
+        anchor: true,
+        openSort: '2026-12-02'
+      },
+      {
+        id: 'vishwas-refoils',
+        name: 'Vishwas Refoils & Consumer',
+        board: 'SME',
+        exchange: 'BSE SME',
+        status: 'Upcoming',
+        price: 90,
+        gmp: null,
+        gmpPct: 0,
+        gmpLow: 0,
+        gmpHigh: 0,
+        sub: null,
+        sizeCr: 25.78,
+        lot: 1600,
+        open: '3-Dec',
+        close: '7-Dec',
+        boa: '8-Dec',
+        listing: '10-Dec',
+        updated: '28-Nov 15:55',
+        anchor: true,
+        openSort: '2026-12-03'
+      },
+      {
+        id: 'integris-medtech',
+        name: 'Integris Medtech',
+        board: 'Mainboard',
+        exchange: 'Mainboard',
+        status: 'Upcoming',
+        price: null,
+        gmp: null,
+        gmpPct: null,
+        gmpLow: 0,
+        gmpHigh: 0,
+        sub: null,
+        sizeCr: null,
+        lot: null,
+        open: 'TBA',
+        close: 'TBA',
+        boa: 'TBA',
+        listing: 'TBA',
+        updated: '28-Nov 5:55',
+        anchor: true,
+        openSort: '2099-12-31'
+      },
+      {
+        id: 'shree-siddhivinayak',
+        name: 'Shree Siddhivinayak Greentech Industries',
+        board: 'SME',
+        exchange: 'NSE SME',
+        status: 'Closed',
+        price: 142,
+        gmp: 1,
+        gmpPct: 0.70,
+        gmpLow: 1,
+        gmpHigh: 25,
+        sub: '1.69x',
+        sizeCr: 93.66,
+        lot: 1000,
+        open: '25-Nov',
+        close: '27-Nov',
+        boa: '30-Nov',
+        listing: '2-Dec',
+        updated: '28-Nov 16:02',
+        anchor: false,
+        openSort: '2026-11-25'
+      }
+    ];
+
+    const STORAGE_KEYS = {
+      ipos: 'greypulse_data_v1',
+      watchlist: 'greypulse_saved_v1',
+      theme: 'greypulse_theme_v1',
+      snapshotLabel: 'greypulse_label_v1'
+    };
+
+    const state = {
+      ipos: [],
+      watchlist: new Set(),
+      statusFilter: 'active',
+      boardFilter: 'All',
+      activeGmpOnly: false,
+      watchlistOnly: false,
+      search: '',
+      sortBy: 'gmpPctDesc',
+      viewMode: 'list', // 'list' | 'grid'
+      selectedIpoId: null,
+      calcLots: 1,
+      darkMode: false,
+      snapshotLabel: SNAPSHOT_LABEL,
+      topMoverId: null
+    };
+
+    function storageGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function storageSet(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function fmtINR(num, decimals = 0) {
+      if (num === null || num === undefined || Number.isNaN(Number(num))) return 'TBA';
+      const n = Number(num);
+      const isWhole = Math.abs(n - Math.round(n)) < 0.001;
+      const d = decimals === 'auto' ? (isWhole ? 0 : 2) : decimals;
+      return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+
+    function fmtNum(num) {
+      if (num === null || num === undefined || Number.isNaN(Number(num))) return 'TBA';
+      return Number(num).toLocaleString('en-IN');
+    }
+
+    function fmtSizeCr(sizeCr) {
+      if (sizeCr === null || sizeCr === undefined || Number.isNaN(Number(sizeCr))) return 'TBA';
+      return '₹' + Number(sizeCr).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Cr';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const words = String(name || 'IP').trim().split(/\s+/).filter(Boolean);
+      if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+      return (words[0][0] + words[1][0]).toUpperCase();
+    }
+
+    // Original Signal Strength Meter (replaces external fire icons)
+    function getSignalInfo(gmpPct, gmp) {
+      if (gmp === null || gmp === undefined || gmpPct === null || gmpPct === undefined) {
+        return { level: 0, label: 'No Signal', color: 'text-zinc-400', bar: 'bg-zinc-300 dark:bg-zinc-700', pill: 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400' };
+      }
+      if (gmpPct >= 20) {
+        return { level: 4, label: 'Very Strong', color: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/70' };
+      }
+      if (gmpPct >= 10) {
+        return { level: 3, label: 'Strong', color: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/70' };
+      }
+      if (gmpPct > 0) {
+        return { level: 2, label: 'Mild', color: 'text-indigo-600 dark:text-indigo-400', bar: 'bg-indigo-500', pill: 'bg-indigo-50 text-indigo-700 border border-indigo-200/70 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60' };
+      }
+      if (gmpPct < 0) {
+        return { level: 1, label: 'Discount', color: 'text-rose-600 dark:text-rose-400', bar: 'bg-rose-500', pill: 'bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60' };
+      }
+      return { level: 0, label: 'Flat', color: 'text-zinc-500 dark:text-zinc-400', bar: 'bg-zinc-400', pill: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400' };
+    }
+
+    function renderSignalBars(level, barClass) {
+      const heights = ['h-1.5', 'h-2.5', 'h-3.5', 'h-4'];
+      return `<div class="inline-flex items-end gap-0.5" title="Grey market momentum: ${level}/4">` +
+        heights.map((h, i) => `<span class="w-1 rounded-full ${h} ${i < level ? barClass : 'bg-zinc-200 dark:bg-zinc-700'}"></span>`).join('') +
+        '</div>';
+    }
+
+    function getStatusPill(status) {
+      if (status === 'Open') {
+        return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-pulse"></span>Live</span>';
+      }
+      if (status === 'Upcoming') {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-100/90 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">Upcoming</span>';
+      }
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">Closed</span>';
+    }
+
+    function getAvatarClasses(ipo) {
+      if (ipo.status === 'Open') return 'bg-emerald-600 text-white';
+      if (ipo.board === 'Mainboard') return 'bg-indigo-600/10 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300';
+      return 'bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function getFilteredIpos() {
+      const q = state.search.trim().toLowerCase();
+      const list = state.ipos.filter((ipo) => {
+        if (state.statusFilter === 'active') {
+          if (ipo.status !== 'Open' && ipo.status !== 'Upcoming') return false;
+        } else if (ipo.status !== state.statusFilter) {
+          return false;
+        }
+        if (state.boardFilter !== 'All' && ipo.board !== state.boardFilter) return false;
+        if (state.activeGmpOnly && !(ipo.gmp !== null && ipo.gmp > 0)) return false;
+        if (state.watchlistOnly && !state.watchlist.has(ipo.id)) return false;
+        if (q) {
+          const hay = (ipo.name + ' ' + ipo.exchange + ' ' + ipo.board + ' ' + ipo.status).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (state.sortBy === 'gmpPctDesc') {
+          const av = a.gmpPct === null || a.gmpPct === undefined ? -9999 : a.gmpPct;
+          const bv = b.gmpPct === null || b.gmpPct === undefined ? -9999 : b.gmpPct;
+          if (bv !== av) return bv - av;
+          return (b.gmp ?? -9999) - (a.gmp ?? -9999);
+        }
+        if (state.sortBy === 'gmpRsDesc') {
+          return (b.gmp ?? -9999) - (a.gmp ?? -9999);
+        }
+        if (state.sortBy === 'openAsc') {
+          return (a.openSort || '2099-12-31').localeCompare(b.openSort || '2099-12-31');
+        }
+        if (state.sortBy === 'sizeDesc') {
+          return (b.sizeCr ?? -1) - (a.sizeCr ?? -1);
+        }
+        return 0;
+      });
+
+      return list;
+    }
+
+    function renderHero() {
+      const openIpos = state.ipos.filter((i) => i.status === 'Open');
+      const upcomingIpos = state.ipos.filter((i) => i.status === 'Upcoming');
+      const activeIpos = [...openIpos, ...upcomingIpos];
+      const totalCr = activeIpos.reduce((acc, i) => acc + (Number(i.sizeCr) || 0), 0);
+
+      document.getElementById('heroActiveHeadline').textContent = activeIpos.length + (activeIpos.length === 1 ? ' Active Issue' : ' Active Issues');
+      document.getElementById('heroActiveVolume').textContent = fmtSizeCr(totalCr) + ' pipeline';
+      document.getElementById('kpiOpenCount').textContent = openIpos.length + (openIpos.length === 1 ? ' issue' : ' issues');
+      document.getElementById('kpiUpcomingCount').textContent = upcomingIpos.length + (upcomingIpos.length === 1 ? ' issue' : ' issues');
+
+      const top = activeIpos
+        .filter((i) => i.gmpPct !== null && i.gmpPct !== undefined)
+        .sort((a, b) => b.gmpPct - a.gmpPct)[0];
+
+      if (top) {
+        state.topMoverId = top.id;
+        const shortName = top.name.split(' ')[0];
+        document.getElementById('kpiTopMover').textContent = (top.gmpPct > 0 ? '+' : '') + top.gmpPct.toFixed(2) + '% · ' + shortName;
+      } else {
+        state.topMoverId = null;
+        document.getElementById('kpiTopMover').textContent = 'No active GMP';
+      }
+
+      document.getElementById('snapshotLabel').textContent = state.snapshotLabel;
+      document.getElementById('watchlistCount').textContent = state.watchlist.size;
+    }
+
+    function renderControls() {
+      document.querySelectorAll('.status-tab').forEach((btn) => {
+        const active = btn.dataset.status === state.statusFilter;
+        btn.className = 'status-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ' + (
+          active
+            ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs'
+            : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+        );
+      });
+
+      document.querySelectorAll('.kpi-chip').forEach((chip) => {
+        const active = chip.dataset.kpiStatus === state.statusFilter;
+        chip.classList.toggle('ring-2', active);
+        chip.classList.toggle('ring-indigo-400', active);
+      });
+
+      document.querySelectorAll('.board-pill').forEach((pill) => {
+        const active = pill.dataset.board === state.boardFilter;
+        pill.className = 'board-pill px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all ' + (
+          active
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200/90 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+        );
+      });
+
+      const activeGmpBtn = document.getElementById('activeGmpToggle');
+      activeGmpBtn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-all ' + (
+        state.activeGmpOnly
+          ? 'bg-emerald-600 text-white border-emerald-600'
+          : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200/90 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+      );
+
+      const watchBtn = document.getElementById('watchlistToggle');
+      watchBtn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 transition-all ' + (
+        state.watchlistOnly
+          ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-white dark:text-zinc-900 dark:border-white'
+          : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200/90 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+      );
+
+      const listBtn = document.getElementById('viewListBtn');
+      const gridBtn = document.getElementById('viewGridBtn');
+      if (listBtn && gridBtn) {
+        const isList = state.viewMode === 'list';
+        listBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition-all ' + (
+          isList ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs' : 'text-zinc-500 dark:text-zinc-400'
+        );
+        gridBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition-all ' + (
+          !isList ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs' : 'text-zinc-500 dark:text-zinc-400'
+        );
+      }
+
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !state.search);
+    }
+
+    function renderList() {
+      const container = document.getElementById('ipoListContainer');
+      const emptyState = document.getElementById('emptyState');
+      const filtered = getFilteredIpos();
+
+      document.getElementById('resultsCountText').textContent =
+        'Showing ' + filtered.length + (filtered.length === 1 ? ' issue' : ' issues');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      if (state.viewMode === 'list') {
+        const rowsHtml = filtered.map((ipo) => {
+          const sig = getSignalInfo(ipo.gmpPct, ipo.gmp);
+          const isSaved = state.watchlist.has(ipo.id);
+          const gmpText = ipo.gmp !== null && ipo.gmp !== undefined
+            ? (ipo.gmp > 0 ? '+' : '') + fmtINR(ipo.gmp, 'auto')
+            : '—';
+          const pctText = ipo.gmpPct !== null && ipo.gmpPct !== undefined
+            ? (ipo.gmpPct > 0 ? '+' : '') + ipo.gmpPct.toFixed(2) + '%'
+            : 'TBA';
+          const estListing = ipo.price !== null ? fmtINR(ipo.price + (ipo.gmp || 0), 'auto') : 'TBA';
+          const lotProfit = (ipo.lot !== null && ipo.gmp !== null && ipo.gmp > 0)
+            ? '+' + fmtINR(ipo.lot * ipo.gmp, 'auto') + '/lot'
+            : (ipo.sub ? 'Sub ' + ipo.sub : '');
+
+          return `
+            <div data-ipo-id="${escapeHtml(ipo.id)}" class="ipo-item group cursor-pointer px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 hover:bg-zinc-50/90 dark:hover:bg-zinc-800/50 transition-colors border-b border-zinc-100 dark:border-zinc-800/80 last:border-b-0">
+              <!-- Left: Monogram + Identity -->
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <div class="w-10 h-10 rounded-2xl ${getAvatarClasses(ipo)} flex items-center justify-center text-xs font-extrabold tracking-tight shrink-0">
+                  ${escapeHtml(getInitials(ipo.name))}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm sm:text-[15px] font-bold text-zinc-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">${escapeHtml(ipo.name)}</h3>
+                    ${getStatusPill(ipo.status)}
+                  </div>
+                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                    <span class="font-medium text-zinc-700 dark:text-zinc-300">${escapeHtml(ipo.exchange)}</span>
+                    <span>·</span>
+                    <span>${ipo.open === 'TBA' ? 'Dates TBA' : escapeHtml(ipo.open) + ' – ' + escapeHtml(ipo.close)}</span>
+                    ${ipo.price !== null ? `<span class="hidden sm:inline">·</span><span class="hidden sm:inline">${fmtINR(ipo.price, 'auto')} → <strong class="text-zinc-800 dark:text-zinc-200">${estListing}</strong></span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Middle (Desktop): Lot / Profit hint -->
+              <div class="hidden md:flex flex-col items-end text-right tabular-nums shrink-0 pr-2">
+                <span class="text-xs font-semibold text-zinc-700 dark:text-zinc-200">${ipo.lot ? fmtNum(ipo.lot) + ' sh / lot' : 'Lot TBA'}</span>
+                <span class="text-[11px] ${ipo.sub ? 'text-indigo-600 dark:text-indigo-400 font-medium' : 'text-emerald-600 dark:text-emerald-400 font-medium'}">${escapeHtml(lotProfit) || (ipo.sizeCr ? fmtSizeCr(ipo.sizeCr) : '—')}</span>
+              </div>
+
+              <!-- Right: GMP Pill + Signal + Bookmark -->
+              <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                <div class="hidden sm:block">${renderSignalBars(sig.level, sig.bar)}</div>
+                <div class="text-right tabular-nums min-w-[78px]">
+                  <div class="text-sm sm:text-base font-extrabold leading-tight ${sig.color}">${gmpText}</div>
+                  <span class="inline-block mt-0.5 px-2 py-0.5 rounded-lg text-[11px] font-bold ${sig.pill}">${pctText}</span>
+                </div>
+                <button type="button" data-star-id="${escapeHtml(ipo.id)}" class="star-btn p-1.5 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-700 transition-colors ${isSaved ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-300 dark:text-zinc-600'}" aria-label="Save issue">
+                  <i data-lucide="bookmark" class="w-4 h-4 ${isSaved ? 'fill-current' : ''}"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-xs overflow-hidden">
+            ${rowsHtml}
+          </div>
+        `;
+      } else {
+        const cardsHtml = filtered.map((ipo) => {
+          const sig = getSignalInfo(ipo.gmpPct, ipo.gmp);
+          const isSaved = state.watchlist.has(ipo.id);
+          const gmpText = ipo.gmp !== null && ipo.gmp !== undefined
+            ? (ipo.gmp > 0 ? '+' : '') + fmtINR(ipo.gmp, 'auto')
+            : '—';
+          const pctText = ipo.gmpPct !== null && ipo.gmpPct !== undefined
+            ? (ipo.gmpPct > 0 ? '+' : '') + ipo.gmpPct.toFixed(2) + '%'
+            : 'TBA';
+          const estListing = ipo.price !== null ? fmtINR(ipo.price + (ipo.gmp || 0), 'auto') : 'TBA';
+          const lotProfit = (ipo.lot !== null && ipo.gmp !== null && ipo.gmp > 0)
+            ? '+' + fmtINR(ipo.lot * ipo.gmp, 'auto')
+            : '—';
+
+          return `
+            <article data-ipo-id="${escapeHtml(ipo.id)}" class="ipo-item group cursor-pointer rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-md transition-all p-4 flex flex-col justify-between gap-3.5">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-2xl ${getAvatarClasses(ipo)} flex items-center justify-center text-xs font-extrabold shrink-0">
+                    ${escapeHtml(getInitials(ipo.name))}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white leading-snug truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">${escapeHtml(ipo.name)}</h3>
+                    <div class="flex items-center gap-1.5 mt-1">
+                      ${getStatusPill(ipo.status)}
+                      <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">${escapeHtml(ipo.exchange)}</span>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" data-star-id="${escapeHtml(ipo.id)}" class="star-btn p-1.5 -mr-1 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors ${isSaved ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-300 dark:text-zinc-600'}" aria-label="Save issue">
+                  <i data-lucide="bookmark" class="w-4 h-4 ${isSaved ? 'fill-current' : ''}"></i>
+                </button>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/60 flex items-center justify-between gap-2 tabular-nums">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Grey Market</div>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span class="text-lg font-extrabold ${sig.color}">${gmpText}</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${sig.pill}">${pctText}</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-1">
+                  ${renderSignalBars(sig.level, sig.bar)}
+                  <span class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">${sig.label}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-xs tabular-nums pt-0.5">
+                <div>
+                  <div class="text-[10px] text-zinc-400 uppercase font-medium">Price → Est.</div>
+                  <div class="font-semibold text-zinc-800 dark:text-zinc-200 mt-0.5">${fmtINR(ipo.price, 'auto')} → ${estListing}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-zinc-400 uppercase font-medium">Window</div>
+                  <div class="font-semibold text-zinc-800 dark:text-zinc-200 mt-0.5">${ipo.open === 'TBA' ? 'TBA' : escapeHtml(ipo.open)}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] text-zinc-400 uppercase font-medium">${ipo.sub ? 'Sub' : 'Est. / Lot'}</div>
+                  <div class="font-semibold mt-0.5 ${ipo.sub ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}">${ipo.sub ? escapeHtml(ipo.sub) : lotProfit}</div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${cardsHtml}</div>`;
+      }
+
+      lucide.createIcons();
+    }
+
+    function openDetailModal(ipoId) {
+      const ipo = state.ipos.find((i) => i.id === ipoId);
+      if (!ipo) return;
+      state.selectedIpoId = ipoId;
+      state.calcLots = 1;
+
+      const sig = getSignalInfo(ipo.gmpPct, ipo.gmp);
+      document.getElementById('modalBadges').innerHTML =
+        getStatusPill(ipo.status) +
+        `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">${escapeHtml(ipo.exchange)}</span>` +
+        (ipo.anchor ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">Anchor Backed</span>' : '') +
+        `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${sig.pill}">${sig.label}</span>`;
+
+      document.getElementById('modalTitle').textContent = ipo.name;
+      document.getElementById('modalUpdated').textContent = 'Snapshot: ' + (ipo.updated || '—') + (ipo.sizeCr ? ' · Issue Size ' + fmtSizeCr(ipo.sizeCr) : '');
+
+      renderModalBody(ipo);
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      lucide.createIcons();
+    }
+
+    function renderModalBody(ipo) {
+      const sig = getSignalInfo(ipo.gmpPct, ipo.gmp);
+      const gmpText = ipo.gmp !== null && ipo.gmp !== undefined
+        ? (ipo.gmp > 0 ? '+' : '') + fmtINR(ipo.gmp, 'auto')
+        : '—';
+      const pctText = ipo.gmpPct !== null && ipo.gmpPct !== undefined
+        ? (ipo.gmpPct > 0 ? '+' : '') + ipo.gmpPct.toFixed(2) + '%'
+        : 'TBA';
+      const estListing = ipo.price !== null ? fmtINR(ipo.price + (ipo.gmp || 0), 'auto') : 'TBA';
+
+      // Stacked price vs GMP visual ratio
+      const baseRatio = (ipo.price && ipo.gmp > 0)
+        ? Math.round((ipo.price / (ipo.price + ipo.gmp)) * 100)
+        : 100;
+      const gainRatio = 100 - baseRatio;
+
+      // Range bar
+      const low = Number(ipo.gmpLow) || 0;
+      const high = Number(ipo.gmpHigh) || 0;
+      const cur = Number(ipo.gmp) || 0;
+      let rangePct = 0;
+      if (high > low) {
+        rangePct = Math.max(0, Math.min(100, ((cur - low) / (high - low)) * 100));
+      } else if (cur > 0) {
+        rangePct = 100;
+      }
+
+      const hasCalc = ipo.price !== null && ipo.lot !== null;
+      const lots = state.calcLots;
+      const totalShares = hasCalc ? ipo.lot * lots : null;
+      const totalInvest = hasCalc ? ipo.price * ipo.lot * lots : null;
+      const estGain = (hasCalc && ipo.gmp !== null) ? ipo.gmp * ipo.lot * lots : null;
+
+      document.getElementById('modalBody').innerHTML = `
+        <!-- Price + GMP Visual Breakdown -->
+        <div class="p-4 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/60 space-y-3.5">
+          <div class="flex items-end justify-between gap-3 tabular-nums">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Grey Market Premium</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold ${sig.color}">${gmpText}</span>
+                <span class="px-2 py-0.5 rounded-lg text-xs font-bold ${sig.pill}">${pctText}</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Est. Listing</div>
+              <div class="mt-1 text-xl font-extrabold text-zinc-900 dark:text-white">${estListing}</div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Offer Price: ${fmtINR(ipo.price, 'auto')}</div>
+            </div>
+          </div>
+
+          ${ipo.price !== null ? `
+            <div class="space-y-1">
+              <div class="h-2.5 w-full rounded-full overflow-hidden flex bg-zinc-200 dark:bg-zinc-700">
+                <div class="bg-zinc-800 dark:bg-zinc-300 h-full" style="width: ${baseRatio}%"></div>
+                ${gainRatio > 0 ? `<div class="bg-emerald-500 h-full" style="width: ${gainRatio}%"></div>` : ''}
+              </div>
+              <div class="flex justify-between text-[10px] font-medium text-zinc-500 dark:text-zinc-400 tabular-nums">
+                <span>Offer Price (${baseRatio}%)</span>
+                <span>Est. Premium (${gainRatio}%)</span>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="pt-2.5 border-t border-zinc-200/80 dark:border-zinc-700/60 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+            <span>GMP Low: <strong class="text-zinc-800 dark:text-zinc-200">${fmtINR(low, 'auto')}</strong></span>
+            <span>Current Pos: <strong class="text-zinc-800 dark:text-zinc-200">${Math.round(rangePct)}%</strong></span>
+            <span>GMP High: <strong class="text-zinc-800 dark:text-zinc-200">${fmtINR(high, 'auto')}</strong></span>
+          </div>
+        </div>
+
+        <!-- Lot Profit Calculator -->
+        <div class="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200">Lot Profit Estimator</h3>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400">${ipo.lot ? '1 lot = ' + fmtNum(ipo.lot) + ' shares' : 'Lot size TBA'}</p>
+            </div>
+            ${hasCalc ? `
+              <div class="inline-flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
+                <button id="lotMinusBtn" type="button" class="w-7 h-7 rounded-lg bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 font-bold text-sm hover:bg-zinc-50 dark:hover:bg-zinc-700 shadow-2xs disabled:opacity-40" ${lots <= 1 ? 'disabled' : ''}>−</button>
+                <span class="px-2.5 text-xs font-bold tabular-nums">${lots} ${lots === 1 ? 'Lot' : 'Lots'}</span>
+                <button id="lotPlusBtn" type="button" class="w-7 h-7 rounded-lg bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 font-bold text-sm hover:bg-zinc-50 dark:hover:bg-zinc-700 shadow-2xs disabled:opacity-40" ${lots >= 15 ? 'disabled' : ''}>+</button>
+              </div>
+            ` : ''}
+          </div>
+
+          ${hasCalc ? `
+            <div class="grid grid-cols-3 gap-2 tabular-nums">
+              <div class="p-2.5 rounded-xl bg-[#F6F5F1] dark:bg-zinc-800/60">
+                <div class="text-[10px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold">Shares</div>
+                <div class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">${fmtNum(totalShares)}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-[#F6F5F1] dark:bg-zinc-800/60">
+                <div class="text-[10px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold">Outlay</div>
+                <div class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">${fmtINR(totalInvest, 0)}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40">
+                <div class="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-semibold">Est. Profit</div>
+                <div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">${estGain !== null ? (estGain > 0 ? '+' : '') + fmtINR(estGain, 'auto') : '—'}</div>
+              </div>
+            </div>
+          ` : `
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Offer price and lot size are not announced yet.</p>
+          `}
+        </div>
+
+        <!-- 4-Step Issue Schedule -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <span>Issue Timeline</span>
+            ${ipo.sub ? `<span class="text-indigo-600 dark:text-indigo-400">Subscribed: ${escapeHtml(ipo.sub)}</span>` : ''}
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center tabular-nums">
+            <div class="p-2.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/50">
+              <div class="text-[10px] text-zinc-400 uppercase font-medium">Open</div>
+              <div class="text-xs font-bold text-zinc-900 dark:text-white mt-0.5">${escapeHtml(ipo.open)}</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/50">
+              <div class="text-[10px] text-zinc-400 uppercase font-medium">Close</div>
+              <div class="text-xs font-bold text-zinc-900 dark:text-white mt-0.5">${escapeHtml(ipo.close)}</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/50">
+              <div class="text-[10px] text-zinc-400 uppercase font-medium">Allotment</div>
+              <div class="text-xs font-bold text-zinc-900 dark:text-white mt-0.5">${escapeHtml(ipo.boa)}</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#F6F5F1] dark:bg-zinc-800/50">
+              <div class="text-[10px] text-zinc-400 uppercase font-medium">Listing</div>
+              <div class="text-xs font-bold text-zinc-900 dark:text-white mt-0.5">${escapeHtml(ipo.listing)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const minusBtn = document.getElementById('lotMinusBtn');
+      const plusBtn = document.getElementById('lotPlusBtn');
+      if (minusBtn) {
+        minusBtn.addEventListener('click', () => {
+          if (state.calcLots > 1) {
+            state.calcLots -= 1;
+            renderModalBody(ipo);
+          }
+        });
+      }
+      if (plusBtn) {
+        plusBtn.addEventListener('click', () => {
+          if (state.calcLots < 15) {
+            state.calcLots += 1;
+            renderModalBody(ipo);
+          }
+        });
+      }
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      state.selectedIpoId = null;
+    }
+
+    function openImportModal() {
+      document.getElementById('importError').classList.add('hidden');
+      document.getElementById('importTextarea').value = '';
+      document.getElementById('importModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      lucide.createIcons();
+    }
+
+    function closeImportModal() {
+      document.getElementById('importModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function parseImportedData(rawText) {
+      const text = rawText.trim();
+      if (!text) throw new Error('Paste JSON or CSV rows before applying.');
+
+      if (text.startsWith('[') || text.startsWith('{')) {
+        const parsed = JSON.parse(text);
+        const arr = Array.isArray(parsed) ? parsed : [parsed];
+        return arr.map((item, idx) => {
+          const price = item.price !== undefined && item.price !== null && item.price !== '' ? Number(item.price) : null;
+          const gmp = item.gmp !== undefined && item.gmp !== null && item.gmp !== '' ? Number(item.gmp) : null;
+          const gmpPct = item.gmpPct !== undefined && item.gmpPct !== null
+            ? Number(item.gmpPct)
+            : (price && gmp !== null ? Number(((gmp / price) * 100).toFixed(2)) : null);
+          const exchange = String(item.exchange || item.board || 'Mainboard');
+          const board = exchange.toUpperCase().includes('SME') ? 'SME' : 'Mainboard';
+          return {
+            id: item.id || ('custom-' + Date.now() + '-' + idx),
+            name: String(item.name || 'Unnamed IPO'),
+            board,
+            exchange,
+            status: ['Open', 'Upcoming', 'Closed'].includes(item.status) ? item.status : 'Upcoming',
+            price,
+            gmp,
+            gmpPct,
+            gmpLow: item.gmpLow !== undefined ? Number(item.gmpLow) : (gmp ?? 0),
+            gmpHigh: item.gmpHigh !== undefined ? Number(item.gmpHigh) : (gmp ?? 0),
+            sub: item.sub || null,
+            sizeCr: item.sizeCr !== undefined && item.sizeCr !== null && item.sizeCr !== '' ? Number(item.sizeCr) : null,
+            lot: item.lot !== undefined && item.lot !== null && item.lot !== '' ? Number(item.lot) : null,
+            open: String(item.open || 'TBA'),
+            close: String(item.close || 'TBA'),
+            boa: String(item.boa || 'TBA'),
+            listing: String(item.listing || 'TBA'),
+            updated: item.updated || 'Custom update',
+            anchor: Boolean(item.anchor),
+            openSort: item.openSort || '2026-12-15'
+          };
+        });
+      }
+
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const result = [];
+      lines.forEach((line, idx) => {
+        if (idx === 0 && line.toLowerCase().startsWith('name,')) return;
+        const parts = line.split(',').map((p) => p.trim());
+        if (parts.length < 3) return;
+        const [name, exchange = 'Mainboard', status = 'Upcoming', priceStr, gmpStr, lotStr, open = 'TBA', close = 'TBA', sizeStr] = parts;
+        const price = priceStr && !Number.isNaN(Number(priceStr)) ? Number(priceStr) : null;
+        const gmp = gmpStr && !Number.isNaN(Number(gmpStr)) ? Number(gmpStr) : null;
+        const lot = lotStr && !Number.isNaN(Number(lotStr)) ? Number(lotStr) : null;
+        const sizeCr = sizeStr && !Number.isNaN(Number(sizeStr)) ? Number(sizeStr) : null;
+        const gmpPct = (price && gmp !== null) ? Number(((gmp / price) * 100).toFixed(2)) : null;
+        const board = exchange.toUpperCase().includes('SME') ? 'SME' : 'Mainboard';
+        result.push({
+          id: 'csv-' + Date.now() + '-' + idx,
+          name,
+          board,
+          exchange,
+          status: ['Open', 'Upcoming', 'Closed'].includes(status) ? status : 'Upcoming',
+          price,
+          gmp,
+          gmpPct,
+          gmpLow: gmp ?? 0,
+          gmpHigh: gmp ?? 0,
+          sub: null,
+          sizeCr,
+          lot,
+          open,
+          close,
+          boa: 'TBA',
+          listing: 'TBA',
+          updated: 'Custom CSV',
+          anchor: false,
+          openSort: '2026-12-15'
+        });
+      });
+
+      if (result.length === 0) throw new Error('Could not parse any valid rows. Check JSON or CSV format.');
+      return result;
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied JSON to clipboard')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied JSON to clipboard');
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function applyTheme(isDark) {
+      state.darkMode = isDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      const icon = document.getElementById('themeIcon');
+      if (icon) {
+        icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        lucide.createIcons();
+      }
+      storageSet(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+    }
+
+    
+    async function fetchLiveApi(silent = true) {
+      try {
+        const res = await fetch('/api/gmp');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          state.ipos = data.items;
+          if (data.sourceLabel) state.snapshotLabel = data.sourceLabel;
+          storageSet(STORAGE_KEYS.ipos, state.ipos);
+          storageSet(STORAGE_KEYS.snapshotLabel, state.snapshotLabel);
+          renderAll();
+          if (!silent) showToast('Synced latest GMP feed');
+        }
+      } catch (e) {
+        if (!silent) showToast('Using local snapshot (offline)');
+      }
+    }
+
+    function renderAll() {
+      renderHero();
+      renderControls();
+      renderList();
+    }
+
+    function init() {
+      const savedIpos = storageGet(STORAGE_KEYS.ipos, null);
+      state.ipos = Array.isArray(savedIpos) && savedIpos.length > 0 ? savedIpos : DEFAULT_IPOS.map((i) => ({ ...i }));
+      state.snapshotLabel = storageGet(STORAGE_KEYS.snapshotLabel, SNAPSHOT_LABEL);
+
+      const savedWatch = storageGet(STORAGE_KEYS.watchlist, []);
+      state.watchlist = new Set(Array.isArray(savedWatch) ? savedWatch : []);
+
+      const savedTheme = storageGet(STORAGE_KEYS.theme, 'light');
+      applyTheme(savedTheme === 'dark');
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => applyTheme(!state.darkMode));
+
+      document.getElementById('statusTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.status-tab');
+        if (!btn) return;
+        state.statusFilter = btn.dataset.status;
+        renderAll();
+      });
+
+      document.querySelectorAll('.kpi-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          state.statusFilter = chip.dataset.kpiStatus;
+          renderAll();
+        });
+      });
+
+      document.getElementById('topMoverChip').addEventListener('click', () => {
+        if (state.topMoverId) openDetailModal(state.topMoverId);
+      });
+
+      document.querySelectorAll('.board-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.boardFilter = pill.dataset.board;
+          renderAll();
+        });
+      });
+
+      document.getElementById('activeGmpToggle').addEventListener('click', () => {
+        state.activeGmpOnly = !state.activeGmpOnly;
+        renderAll();
+      });
+
+      document.getElementById('watchlistToggle').addEventListener('click', () => {
+        state.watchlistOnly = !state.watchlistOnly;
+        renderAll();
+      });
+
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        state.search = '';
+        searchInput.value = '';
+        renderAll();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('viewListBtn').addEventListener('click', () => {
+        state.viewMode = 'list';
+        renderAll();
+      });
+
+      document.getElementById('viewGridBtn').addEventListener('click', () => {
+        state.viewMode = 'grid';
+        renderAll();
+      });
+
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        state.statusFilter = 'active';
+        state.boardFilter = 'All';
+        state.activeGmpOnly = false;
+        state.watchlistOnly = false;
+        state.search = '';
+        searchInput.value = '';
+        renderAll();
+      });
+
+      document.getElementById('ipoListContainer').addEventListener('click', (e) => {
+        const starBtn = e.target.closest('.star-btn');
+        if (starBtn) {
+          e.stopPropagation();
+          const id = starBtn.dataset.starId;
+          if (state.watchlist.has(id)) {
+            state.watchlist.delete(id);
+            showToast('Removed from saved');
+          } else {
+            state.watchlist.add(id);
+            showToast('Saved to watchlist');
+          }
+          storageSet(STORAGE_KEYS.watchlist, Array.from(state.watchlist));
+          renderAll();
+          return;
+        }
+
+        const item = e.target.closest('.ipo-item');
+        if (item) {
+          openDetailModal(item.dataset.ipoId);
+        }
+      });
+
+      document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+      document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'detailModal') closeDetailModal();
+      });
+
+      document.getElementById('openImportBtn').addEventListener('click', openImportModal);
+      document.getElementById('closeImportModalBtn').addEventListener('click', closeImportModal);
+      document.getElementById('cancelImportBtn').addEventListener('click', closeImportModal);
+      document.getElementById('importModal').addEventListener('click', (e) => {
+        if (e.target.id === 'importModal') closeImportModal();
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        copyTextSafe(JSON.stringify(state.ipos, null, 2));
+      });
+
+      document.getElementById('resetSnapshotBtn').addEventListener('click', () => {
+        state.ipos = DEFAULT_IPOS.map((i) => ({ ...i }));
+        state.snapshotLabel = SNAPSHOT_LABEL;
+        storageSet(STORAGE_KEYS.ipos, state.ipos);
+        storageSet(STORAGE_KEYS.snapshotLabel, state.snapshotLabel);
+        closeImportModal();
+        renderAll();
+        showToast('Restored 28 Nov data');
+      });
+
+      document.getElementById('applyImportBtn').addEventListener('click', () => {
+        const errEl = document.getElementById('importError');
+        try {
+          const parsed = parseImportedData(document.getElementById('importTextarea').value);
+          state.ipos = parsed;
+          const nowStr = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          state.snapshotLabel = 'Custom sync · ' + nowStr;
+          storageSet(STORAGE_KEYS.ipos, state.ipos);
+          storageSet(STORAGE_KEYS.snapshotLabel, state.snapshotLabel);
+          closeImportModal();
+          renderAll();
+          showToast('Updated ' + parsed.length + ' IPO records');
+        } catch (err) {
+          errEl.textContent = err.message || 'Invalid format.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeDetailModal();
+          closeImportModal();
+        }
+      });
+
+      renderAll();
+      fetchLiveApi(true);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
