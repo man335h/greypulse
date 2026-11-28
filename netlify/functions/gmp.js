@@ -1,13 +1,14 @@
 // GreyPulse Netlify Serverless Function (/api/gmp)
-// Native support for IPOAlerts (https://api.ipoalerts.in), custom JSON APIs, and Google Sheets CSV.
+// Supports IPOAlerts (Free & Pro plans), custom JSON APIs, and Google Sheets CSV.
 //
-// Environment variables (set in Netlify -> Site configuration -> Environment variables):
+// Environment variables (Netlify -> Site configuration -> Environment variables):
 //   GMP_PROVIDER          = "ipoalerts" | "custom_json" | "sheet_csv"
 //   GMP_API_KEY           = your IPOAlerts x-api-key (or custom API key)
-//   IPOALERTS_INCLUDE_GMP = "true" (enable if you have the IPOAlerts Pro + GMP add-on)
+//   IPOALERTS_INCLUDE_GMP = "true" (only for Pro plan + GMP add-on; omit or "false" on Free)
+//   IPOALERTS_LIMIT       = optional per-page limit (default: auto-detect; Free plan max is 1)
 //   GMP_FEED_URL          = required only for "custom_json" or "sheet_csv"
 //   GMP_API_HEADER        = header name for custom_json (default: "x-api-key")
-//   CACHE_TTL_MINUTES     = cache duration in minutes (default: 120 for ipoalerts, 15 otherwise)
+//   CACHE_TTL_MINUTES     = cache duration in minutes (default: 360 for ipoalerts, 15 otherwise)
 
 let memoryCache = { expiresAt: 0, payload: null };
 
@@ -148,24 +149,44 @@ function parseCsv(text) {
   });
 }
 
-async function fetchIpoAlerts(apiKey, includeGmp) {
+// Fetch paginated IPOAlerts status (auto-compatible with Free plan max limit=1 and Pro plan limit=10)
+async function fetchIpoAlertsStatus(status, apiKey, includeGmp, perPageLimit, maxPages) {
   const gmpParam = includeGmp ? '&includeGmp=true' : '';
   const headers = { 'x-api-key': apiKey, Accept: 'application/json' };
-  const [openRes, upcomingRes] = await Promise.all([
-    fetch('https://api.ipoalerts.in/ipos?status=open&limit=25' + gmpParam, { headers }),
-    fetch('https://api.ipoalerts.in/ipos?status=upcoming&limit=25' + gmpParam, { headers })
-  ]);
+  const collected = [];
+  let page = 1;
+  let totalPages = 1;
 
-  if (!openRes.ok) throw new Error('IPOAlerts Open HTTP ' + openRes.status);
-  if (!upcomingRes.ok) throw new Error('IPOAlerts Upcoming HTTP ' + upcomingRes.status);
+  while (page <= totalPages && page <= maxPages) {
+    const url = `https://api.ipoalerts.in/ipos?status=${status}&limit=${perPageLimit}&page=${page}${gmpParam}`;
+    const res = await fetch(url, { headers });
 
-  const [openJson, upcomingJson] = await Promise.all([openRes.json(), upcomingRes.json()]);
-  const combined = [
-    ...(Array.isArray(openJson.ipos) ? openJson.ipos : []),
-    ...(Array.isArray(upcomingJson.ipos) ? upcomingJson.ipos : [])
-  ];
+    if (res.status === 400 && perPageLimit > 1 && page === 1) {
+      // Free tier enforces max limit=1 — automatically retry with limit=1
+      return fetchIpoAlertsStatus(status, apiKey, includeGmp, 1, maxPages);
+    }
 
-  // Deduplicate by id
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`IPOAlerts ${status} HTTP ${res.status}${errText ? ': ' + errText.slice(0, 120) : ''}`);
+    }
+
+    const json = await res.json();
+    if (Array.isArray(json.ipos)) collected.push(...json.ipos);
+    totalPages = (json.meta && Number(json.meta.totalPages)) || 1;
+    page += 1;
+  }
+
+  return collected;
+}
+
+async function fetchIpoAlerts(apiKey, includeGmp, configuredLimit) {
+  // On Free tier (max 6 req/min, 25 req/day, limit=1), cap total requests per refresh to stay safe
+  const startLimit = configuredLimit || 10;
+  const openItems = await fetchIpoAlertsStatus('open', apiKey, includeGmp, startLimit, 2);
+  const upcomingItems = await fetchIpoAlertsStatus('upcoming', apiKey, includeGmp, startLimit, 3);
+  const combined = [...openItems, ...upcomingItems];
+
   const seen = new Set();
   const unique = combined.filter((item) => {
     const key = item.id || item.slug || item.name;
@@ -179,7 +200,7 @@ async function fetchIpoAlerts(apiKey, includeGmp) {
 
 exports.handler = async function () {
   const provider = (process.env.GMP_PROVIDER || '').toLowerCase();
-  const defaultTtlMin = provider === 'ipoalerts' ? 120 : 15;
+  const defaultTtlMin = provider === 'ipoalerts' ? 360 : 15; // 6-hour cache protects 25 req/day Free tier
   const ttlMinutes = Math.max(5, Number(process.env.CACHE_TTL_MINUTES) || defaultTtlMin);
   const ttlSeconds = ttlMinutes * 60;
   const now = Date.now();
@@ -196,16 +217,17 @@ exports.handler = async function () {
   }
 
   const feedUrl = process.env.GMP_FEED_URL || '';
-  const apiKey = process.env.GMP_API_KEY || '';
+  const apiKey = (process.env.GMP_API_KEY || '').trim();
   const apiHeader = process.env.GMP_API_HEADER || 'x-api-key';
   const includeGmp = String(process.env.IPOALERTS_INCLUDE_GMP || '').toLowerCase() === 'true';
+  const configuredLimit = Number(process.env.IPOALERTS_LIMIT) || 0;
 
   try {
     let items = FALLBACK_SNAPSHOT;
     let sourceLabel = 'Snapshot · 28 Nov 2026';
 
     if (provider === 'ipoalerts' && apiKey) {
-      items = await fetchIpoAlerts(apiKey, includeGmp);
+      items = await fetchIpoAlerts(apiKey, includeGmp, configuredLimit);
       const timeStr = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
       sourceLabel = 'Live · ' + timeStr;
     } else if (provider === 'sheet_csv' && feedUrl) {
