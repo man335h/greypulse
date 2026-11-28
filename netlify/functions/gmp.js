@@ -52,45 +52,96 @@ function stripTags(html) {
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, ' ')
     .replace(/&amp;/gi, '&')
-    .replace(/&#8377;|&\#x20b9;/gi, '₹')
+    .replace(/&#8377;|&#x20b9;/gi, '₹')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
+    .replace(/&#\d+;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
+function getTodayIstIso() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === 'year').value;
+  const m = parts.find((p) => p.type === 'month').value;
+  const d = parts.find((p) => p.type === 'day').value;
+  return `${y}-${m}-${d}`;
+}
+
 function shortDateToIso(shortDate) {
-  if (!shortDate || shortDate === 'TBA') return '2099-12-31';
+  if (!shortDate || shortDate === 'TBA') return null;
   const m = String(shortDate).match(/(\d{1,2})[- ](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i);
-  if (!m) return '2099-12-31';
-  const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
-  const year = new Date().getFullYear();
-  return `${year}-${months[m[2].toLowerCase()]}-${String(m[1]).padStart(2, '0')}`;
+  if (!m) return null;
+  const months = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const targetMonth = months[m[2].toLowerCase()];
+  const nowIst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  let year = nowIst.getFullYear();
+  const currentMonth = nowIst.getMonth() + 1;
+  // Handle Dec/Jan year rollover cleanly
+  if (currentMonth === 12 && targetMonth <= 2) year += 1;
+  else if (currentMonth === 1 && targetMonth >= 11) year -= 1;
+  return `${year}-${String(targetMonth).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
 }
 
 function parseInvestorGainHtml(html) {
   const rows = [];
+  const todayIso = getTodayIstIso();
   const trMatches = html.match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
 
   trMatches.forEach((tr, idx) => {
     const tdMatches = tr.match(/<td\b[\s\S]*?<\/td>/gi);
     if (!tdMatches || tdMatches.length < 10) return;
+
+    // Cloudflare email obfuscation turns "L@243.00" (Listed) into "[email protected]" / data-cfemail
+    if (/data-cfemail|__cf_email__|\[email\s*protected\]/i.test(tdMatches[0])) return;
+
     const cols = tdMatches.map(stripTags);
     const rawName = cols[0] || '';
     if (!rawName || /^Name$/i.test(rawName)) return;
 
-    // Skip already listed IPOs (marked L@...)
-    if (/\bL@|L@\d/i.test(rawName)) return;
+    // Skip already listed IPOs (L@... or trailing listing-gain percentage like "(-0.82%)" or "(90%)")
+    if (/\bL@|L@\d|\[email\s*protected\]|\(-?\d+(?:\.\d+)?%\)\s*$/i.test(rawName)) return;
 
-    // Determine status from InvestorGain badges (O, CT, U, C)
+    const extractDate = (val) => {
+      const m = String(val || '').match(/\d{1,2}-[A-Za-z]{3}/);
+      return m ? m[0] : 'TBA';
+    };
+
+    const open = extractDate(cols[7]);
+    const close = extractDate(cols[8]);
+    const boa = extractDate(cols[9]);
+    const listing = extractDate(cols[10]);
+
+    const openIso = shortDateToIso(open);
+    const closeIso = shortDateToIso(close);
+    const listingIso = shortDateToIso(listing);
+
+    // Skip if listing date is already in the past
+    if (listingIso && listingIso < todayIso) return;
+
+    // Determine status from badges first, then verify against IST dates
     let status = 'Upcoming';
     if (/(?:IPO|SME)\s*(?:CT|O)\b|\bOpen\b|\bClosing Today\b/i.test(rawName)) {
       status = 'Open';
     } else if (/(?:IPO|SME)\s*C\b|\bClosed\b/i.test(rawName)) {
       status = 'Closed';
     } else if (/(?:IPO|SME)\s*U\b|\bUpcoming\b/i.test(rawName)) {
+      status = 'Upcoming';
+    }
+
+    // Date-based guard so closed issues never leak into Open/Upcoming
+    if (closeIso && closeIso < todayIso) {
+      status = 'Closed';
+    } else if (openIso && closeIso && openIso <= todayIso && todayIso <= closeIso) {
+      status = 'Open';
+    } else if (openIso && openIso > todayIso) {
       status = 'Upcoming';
     }
 
@@ -109,11 +160,11 @@ function parseInvestorGainHtml(html) {
     }
 
     const cleanName = rawName
+      .replace(/\[email\s*protected\]/gi, '')
       .replace(/\s*(?:NSE\s*SME|BSE\s*SME|IPO)\s*(?:CT|U|O|C)?\s*$/i, '')
       .replace(/\s+(?:CT|U|O|C)$/, '')
       .trim();
 
-    // Parse GMP column e.g. "₹20 (30.77%) 20 ↓ / 24 ↑" or "₹-- (0.00%) 0 ↓ / 0 ↑"
     const gmpCol = cols[1] || '';
     const gmpMatch = gmpCol.match(/₹\s*(-?\d+(?:\.\d+)?)/);
     const pctMatch = gmpCol.match(/\((-?\d+(?:\.\d+)?)%\)/);
@@ -124,22 +175,11 @@ function parseInvestorGainHtml(html) {
     const gmpLow = rangeMatch ? Number(rangeMatch[1]) : (gmp ?? 0);
     const gmpHigh = rangeMatch ? Number(rangeMatch[2]) : (gmp ?? 0);
 
-    // Sub (col 3), Price (col 4), Size (col 5), Lot (col 6), Open (col 7), Close (col 8), BoA (col 9), Listing (col 10), Updated (col 11), Anchor (col 12)
     const subRaw = (cols[3] || '').trim();
     const sub = subRaw && subRaw !== '-' && /x/i.test(subRaw) ? subRaw : null;
     const price = numOrNull(cols[4]);
     const sizeCr = numOrNull(cols[5]);
     const lot = numOrNull(cols[6]);
-
-    const extractDate = (val) => {
-      const m = String(val || '').match(/\d{1,2}-[A-Za-z]{3}/);
-      return m ? m[0] : 'TBA';
-    };
-
-    const open = extractDate(cols[7]);
-    const close = extractDate(cols[8]);
-    const boa = extractDate(cols[9]);
-    const listing = extractDate(cols[10]);
     const updated = (cols[11] || '').trim() || 'Live';
     const anchor = /✅|yes|true/i.test(cols[12] || '');
 
@@ -163,7 +203,7 @@ function parseInvestorGainHtml(html) {
       listing,
       updated,
       anchor,
-      openSort: shortDateToIso(open)
+      openSort: openIso || '2099-12-31'
     });
   });
 
